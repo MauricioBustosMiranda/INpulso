@@ -1,0 +1,15 @@
+{
+    "auth":  {
+                 "email":  {
+                               "enable_confirmations":  true,
+                               "enabled":  true
+                           },
+                 "enable_signup":  true,
+                 "additional_redirect_urls":  [
+                                                  "http://localhost:8002/login"
+                                              ],
+                 "site_url":  "http://localhost:8002"
+             },
+    "$schema":  "https://supabase.com/schemas/config/v1.json",
+    "project_id":  "inpulso-mvp"
+}

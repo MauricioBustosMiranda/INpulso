@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "INpulso",
+    "slug": "inpulso",
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "INpulso usa la cámara para leer códigos de productos."
+        }
+      ],
+      "expo-router"
+    ],
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}

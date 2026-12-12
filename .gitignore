@@ -1,0 +1,12 @@
+.venv/
+node_modules/
+.expo/
+dist/
+__pycache__/
+.pytest_cache/
+*.db
+*.log
+.env.local
+.env
+dist-core/
+dist-next/
