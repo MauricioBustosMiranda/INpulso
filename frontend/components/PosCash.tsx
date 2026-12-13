@@ -13,6 +13,7 @@ export default function PosCash({empresa,sucursal,role}:{empresa:string,sucursal
   const [shift,setShift]=useState<Shift|null>(null),[summary,setSummary]=useState<Summary|null>(null);
   const [name,setName]=useState(''),[assigned,setAssigned]=useState(''),[fund,setFund]=useState('0');
   const [amount,setAmount]=useState(''),[reason,setReason]=useState(''),[count,setCount]=useState('');
+  const [showCreate,setShowCreate]=useState(false);
   const [message,setMessage]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
   const query='?empresa_id='+empresa;
   const canManage=role==='propietario'||role==='encargado';
@@ -35,11 +36,14 @@ export default function PosCash({empresa,sucursal,role}:{empresa:string,sucursal
   return <View style={{gap:16}}>
     <View><Text style={{fontSize:28,fontWeight:'700'}}>Caja</Text><Text>Abre y controla un turno de tu sucursal.</Text></View>
     {!!message&&<Text accessibilityRole="alert">{message}</Text>}
-    {loading?<Text>Cargando cajas…</Text>:!boxes.length?<Panel><Text style={{fontWeight:'700'}}>Aún no hay cajas en esta sucursal</Text><Text>Un propietario o encargado puede crear la primera caja.</Text></Panel>:
+    {loading?<Text>Cargando cajas…</Text>:!boxes.length?<Panel><Text style={{fontWeight:'700'}}>Aún no hay cajas en esta sucursal</Text><Text>{canManage?'Crea una caja para comenzar a registrar turnos.':'Un propietario o encargado puede crear la primera caja.'}</Text>
+      {canManage&&!showCreate&&<Button label="+ Crear mi primera caja" disabled={busy} onPress={()=>setShowCreate(true)}/>}</Panel>:
       <Panel><Text style={{fontSize:18,fontWeight:'700'}}>Selecciona una caja</Text>{boxes.map(box=><Button key={box.id} label={box.nombre+(selected===box.id?' · Seleccionada':'')} disabled={busy} onPress={()=>{setMessage('');setSelected(box.id)}}/>)}</Panel>}
-    {canManage&&<Panel><Text style={{fontSize:18,fontWeight:'700'}}>Nueva caja</Text>
+    {canManage&&boxes.length>0&&!showCreate&&<Button label="+ Crear otra caja" disabled={busy} onPress={()=>setShowCreate(true)}/>}
+    {canManage&&showCreate&&<Panel><Text style={{fontSize:18,fontWeight:'700'}}>Nueva caja</Text>
       <Field label="Nombre de la caja" value={name} onChange={setName}/><Field label="Identificador del vendedor asignado (opcional)" value={assigned} onChange={setAssigned}/>
-      <Button label="Crear caja" disabled={busy||!name.trim()} onPress={()=>run(async()=>{await core('/pos/cajas'+query,{sucursal_id:sucursal,nombre:name.trim(),asignado_id:assigned.trim()||null});setName('');setAssigned('');await refresh();setMessage('Caja creada')})}/></Panel>}
+      <Button label="Crear caja" disabled={busy||!name.trim()} onPress={()=>run(async()=>{await core('/pos/cajas'+query,{sucursal_id:sucursal,nombre:name.trim(),asignado_id:assigned.trim()||null});setName('');setAssigned('');setShowCreate(false);await refresh();setMessage('Caja creada')})}/>
+      <Button label="Cancelar" disabled={busy} onPress={()=>setShowCreate(false)}/></Panel>}
     {!!selected&&canOperate&&!shift&&<Panel><Text style={{fontSize:18,fontWeight:'700'}}>Abrir turno</Text><Field label="Fondo inicial en pesos" value={fund} onChange={setFund}/>
       <Button label="Abrir caja" disabled={busy||integer(fund)===null} onPress={()=>run(async()=>{await core('/pos/turnos/abrir'+query,{caja_id:selected,fondo_inicial:integer(fund)});await reloadShift();setMessage('Caja abierta')})}/></Panel>}
     {!!shift&&<Panel><Text style={{fontSize:18,fontWeight:'700'}}>Turno abierto</Text>
