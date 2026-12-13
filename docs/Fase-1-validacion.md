@@ -72,10 +72,12 @@ La matriz para rutas privadas se amplió a ausencia de sesión y tokens inválid
 
 Se consultó el servicio Auth real de Supabase con tokens malformados y con firma alterada. Supabase rechazó las solicitudes con 403, que el backend traduce a 401. Una muestra con fecha vencida también fue rechazada, pero tenía firma inválida, por lo que no demuestra de forma independiente la validación de caducidad.
 
-No se ejecutaron en esta regresión las pruebas de token válido, token realmente expirado con firma válida ni token de otro proyecto contra un proyecto Supabase aislado. Se requiere un proyecto de pruebas independiente o credenciales de una identidad de pruebas autorizada. No se crearon ni eliminaron usuarios en el proyecto del propietario.
+El propietario autorizó recuperar su contraseña y probar su cuenta existente en el proyecto INpulso. La validación real aprobó token válido, rechazo de token inválido y de firma manipulada. Con la identidad validada se comprobó en SQLite aislado que una empresa sin membresía devuelve 404. La prueba real no creó ni eliminó usuarios.
+
+No se ejecutaron pruebas de token realmente expirado con firma válida ni token de otro proyecto con identidad autenticada. No se dispone de un proyecto Supabase independiente ni de credenciales de firma de pruebas. La muestra con fecha vencida y firma inválida no aísla la comprobación de caducidad.
 
 El verificador backend/verify_supabase_identity.py usa una identidad ya existente. Recibe URL, clave publicable y credenciales mediante variables de entorno locales, sin imprimirlas. Para comprobar caducidad con firma válida necesita un secreto JWT legado de pruebas compatible con HS256; para otro emisor necesita un token real de un segundo proyecto. La prueba de pertenencia a una empresa ajena usa una base SQLite en memoria. scripts/Verificar-Auth.ps1 solicita la contraseña directamente en una ventana local para comprobar el inicio de sesión de la cuenta existente.
 
-Por solicitud del propietario se habilitó la pantalla web de recuperación de contraseña y se solicitó a Supabase el envío de un correo a la cuenta propietaria. La pantalla se verificó con un proveedor de identidad simulado. La entrega del correo y el cambio real de contraseña requieren confirmación del propietario.
+Por solicitud del propietario se habilitó la pantalla web de recuperación de contraseña y Supabase envió un correo a la cuenta propietaria. La pantalla se verificó con un proveedor de identidad simulado y el propietario confirmó haber actualizado la contraseña.
 
 La fase permanece pendiente de esa validación real de autenticación. Los requisitos de HTTPS y las restricciones conocidas de Go-UPC se mantienen documentados en Infraestructura-produccion.md.
