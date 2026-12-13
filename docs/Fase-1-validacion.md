@@ -76,4 +76,6 @@ No se ejecutaron en esta regresión las pruebas de token válido, token realment
 
 El verificador backend/verify_supabase_identity.py usa una identidad ya existente. Recibe URL, clave publicable y credenciales mediante variables de entorno locales, sin imprimirlas. Para comprobar caducidad con firma válida necesita un secreto JWT legado de pruebas compatible con HS256; para otro emisor necesita un token real de un segundo proyecto. La prueba de pertenencia a una empresa ajena usa una base SQLite en memoria. scripts/Verificar-Auth.ps1 solicita la contraseña directamente en una ventana local para comprobar el inicio de sesión de la cuenta existente.
 
+Por solicitud del propietario se habilitó la pantalla web de recuperación de contraseña y se solicitó a Supabase el envío de un correo a la cuenta propietaria. La pantalla se verificó con un proveedor de identidad simulado. La entrega del correo y el cambio real de contraseña requieren confirmación del propietario.
+
 La fase permanece pendiente de esa validación real de autenticación. Los requisitos de HTTPS y las restricciones conocidas de Go-UPC se mantienen documentados en Infraestructura-produccion.md.
