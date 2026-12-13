@@ -74,4 +74,6 @@ Se consultó el servicio Auth real de Supabase con tokens malformados y con firm
 
 No se ejecutaron en esta regresión las pruebas de token válido, token realmente expirado con firma válida ni token de otro proyecto contra un proyecto Supabase aislado. Se requiere un proyecto de pruebas independiente o credenciales de una identidad de pruebas autorizada. No se crearon ni eliminaron usuarios en el proyecto del propietario.
 
+El verificador backend/verify_supabase_identity.py usa una identidad ya existente. Recibe URL, clave publicable y credenciales mediante variables de entorno locales, sin imprimirlas. Para comprobar caducidad con firma válida necesita un secreto JWT legado de pruebas compatible con HS256; para otro emisor necesita un token real de un segundo proyecto. La prueba de pertenencia a una empresa ajena usa una base SQLite en memoria. scripts/Verificar-Auth.ps1 solicita la contraseña directamente en una ventana local para comprobar el inicio de sesión de la cuenta existente.
+
 La fase permanece pendiente de esa validación real de autenticación. Los requisitos de HTTPS y las restricciones conocidas de Go-UPC se mantienen documentados en Infraestructura-produccion.md.
