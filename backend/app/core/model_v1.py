@@ -2,7 +2,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, MetaData, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, MetaData, UniqueConstraint, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -55,3 +55,12 @@ class Branch(Base):
     latitud: Mapped[float | None]
     longitud: Mapped[float | None]
     creado: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class BranchAccess(Base):
+    __tablename__ = "accesos_sucursal"
+    __table_args__ = (ForeignKeyConstraint(["usuario_id", "empresa_id"],
+                       ["inpulso_core.usuarios_empresa.usuario_id", "inpulso_core.usuarios_empresa.empresa_id"]),)
+    usuario_id: Mapped[UUID] = mapped_column(primary_key=True)
+    empresa_id: Mapped[UUID] = mapped_column(primary_key=True)
+    sucursal_id: Mapped[UUID] = mapped_column(ForeignKey(Branch.id), primary_key=True)

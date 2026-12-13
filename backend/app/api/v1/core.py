@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.database import session
-from app.core.model_v1 import Branch, Company, Membership, Profile
+from app.core.model_v1 import Branch, BranchAccess, Company, Membership, Profile
 from app.core.security import Identity, identity
 
 router = APIRouter(prefix="/api/v1")
@@ -31,6 +31,11 @@ class CompanyForm(Form):
 class MemberForm(Form):
     usuario_id: UUID
     rol: Literal["encargado", "analista", "vendedor"]
+
+
+class BranchAccessForm(Form):
+    usuario_id: UUID
+    sucursales: list[UUID] = Field(min_length=1)
 
 
 class BranchForm(Form):
@@ -75,6 +80,18 @@ def record(row):
     return {col.name: getattr(row, col.name) for col in row.__table__.columns}
 
 
+def allowed_branch(branch_id: UUID, link: Membership, db: Session):
+    branch = db.get(Branch, branch_id)
+    if not branch or branch.empresa_id != link.empresa_id:
+        raise HTTPException(404, "Sucursal no disponible")
+    if link.rol != "propietario":
+        restrictions = list(db.scalars(select(BranchAccess.sucursal_id).where(
+            BranchAccess.usuario_id == link.usuario_id, BranchAccess.empresa_id == link.empresa_id)))
+        if restrictions and branch_id not in restrictions:
+            raise HTTPException(404, "Sucursal no disponible")
+    return branch
+
+
 @router.get("/health")
 def health(db: Session = Depends(session)):
     db.execute(select(Company.id).limit(1))
@@ -105,8 +122,29 @@ def create_company(data: CompanyForm, user: Identity = Depends(profile), db: Ses
 
 @router.get("/sucursales")
 def branches(link: Membership = Depends(membership), db: Session = Depends(session)):
-    return [record(row) for row in db.scalars(select(Branch).where(
-        Branch.empresa_id == link.empresa_id).order_by(Branch.nombre, Branch.id))]
+    rows = list(db.scalars(select(Branch).where(Branch.empresa_id == link.empresa_id).order_by(Branch.nombre, Branch.id)))
+    restrictions = list(db.scalars(select(BranchAccess.sucursal_id).where(
+        BranchAccess.usuario_id == link.usuario_id, BranchAccess.empresa_id == link.empresa_id)))
+    return [record(row) for row in rows if link.rol == "propietario" or not restrictions or row.id in restrictions]
+
+
+@router.post("/empresas/{empresa_id}/accesos-sucursal")
+def assign_branches(data: BranchAccessForm, link: Membership = Depends(membership), db: Session = Depends(session)):
+    if link.rol != "propietario":
+        raise HTTPException(403, "Se requiere rol de propietario")
+    target = db.get(Membership, (data.usuario_id, link.empresa_id))
+    if not target or target.rol == "propietario":
+        raise HTTPException(404, "Usuario no disponible")
+    ids = set(data.sucursales)
+    rows = list(db.scalars(select(Branch.id).where(Branch.empresa_id == link.empresa_id, Branch.id.in_(ids))))
+    if len(rows) != len(ids):
+        raise HTTPException(404, "Sucursal no disponible")
+    for entry in db.scalars(select(BranchAccess).where(BranchAccess.usuario_id == data.usuario_id, BranchAccess.empresa_id == link.empresa_id)):
+        db.delete(entry)
+    db.flush()
+    db.add_all([BranchAccess(usuario_id=data.usuario_id, empresa_id=link.empresa_id, sucursal_id=value) for value in ids])
+    db.commit()
+    return {"sucursales": list(ids)}
 
 
 @router.post("/empresas/{empresa_id}/usuarios", status_code=201)

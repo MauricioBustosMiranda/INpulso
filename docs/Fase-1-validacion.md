@@ -1,0 +1,77 @@
+# Fase 1 — estado de implementación y validación
+
+Registro de trabajo sobre la rama feature/stock-foundation. La fase permanece abierta.
+
+| Módulo | Funcionalidad | Estado anterior | Cambios realizados | Prueba ejecutada | Resultado obtenido | Validación manual pendiente |
+|---|---|---|---|---|---|---|
+| Productos | Alta, edición y códigos | Alta y edición básicas | Historial inicial y cambios registrados con usuario | Pytest en SQLite | Aprobada para los casos automatizados | Revisar edición de producto |
+| Catálogo | Maestro y categorías | Tablas iniciales | Consulta del maestro por código y creación de categorías y subcategorías por empresa | Pruebas parciales de búsqueda | Búsqueda privada e aislamiento aprobados | Administración y carga del maestro; categorías en la interfaz |
+| Escáner | Cámara y Go-UPC | Cámara implementada | Búsqueda empresa, maestro y Go-UPC | Parser y consulta pública en la sesión anterior | Extracción aprobada para un código | Cámara en Android e iOS y muestra de productos chilenos |
+| Inventario | Movimientos, conteos, mínimos | Movimiento sin identificador | Identificador para reintentos, conteo y mínimo | Pytest SQLite y concurrencia en PostgreSQL aislado | Reintento y dos salidas simultáneas aprobados | Interfaz física; persistencia de reintentos del cliente y conteos |
+| Inventario | Transferencias | Operación inicial | Se mantiene transacción con dos movimientos | Pytest en SQLite | Aprobado para traslado y saldos | Concurrencia, reintentos e interfaz en dispositivos |
+| Compras | Proveedores y recepción | Compra de una línea en interfaz | Interfaz de múltiples líneas, edición de proveedor e historial de costo | Pytest SQLite | Recepción repetida sin duplicación aprobada | Compra con varios productos y edición de proveedor en interfaz |
+| Importaciones | CSV y Excel | Importación CSV directa | Vista previa de filas y archivo Excel | Pytest para CSV y Excel | Aprobada lectura, duplicados y ceros iniciales | Selección y confirmación de archivos en navegador y teléfonos |
+| Seguridad | Empresas y roles | Pruebas básicas | Restricciones de sucursal explícitas | Pytest con dos usuarios | Restricciones probadas en productos y movimientos | Matriz completa de endpoints y roles |
+| Infraestructura | Migraciones | Instalación desde cero fallaba | Migraciones iniciales fijadas y revisiones nuevas | PostgreSQL local aislado | Migración desde cero y prueba concurrente aprobadas | Restauración y actualización desde otras versiones |
+| Diseño | Áreas seguras | Barras sin considerar recortes | SafeAreaProvider e insets superior e inferior | TypeScript | Compilación aprobada | Android con gestos e iPhone con isla dinámica |
+
+Por compatibilidad, un usuario sin restricciones de sucursal explícitas conserva acceso a todas las sucursales de su empresa. El propietario puede establecer sucursales permitidas para cada usuario asociado.
+
+La vista previa acepta hasta 1.000 filas y exige los encabezados codigo,nombre,costo,precio. La categoría es opcional. En Excel, el código debe almacenarse como texto. La confirmación importa las filas válidas de forma transaccional y rechaza códigos que ya existan al confirmar.
+
+La fase permanece abierta. Persisten pruebas de interfaz, validación integral de permisos y pruebas físicas.
+
+## Cierre técnico en curso
+
+La revisión 0007 agrega el registro transaccional de solicitudes y fecha de actualización del maestro. La autorización de administración global se configura en el servidor mediante INPULSO_ADMIN_IDS con UUID de usuarios separados por coma. Si la variable está vacía, nadie puede modificar el catálogo global. Los datos de producto de cada empresa permanecen independientes.
+
+El propietario existente fue configurado como administrador de INpulso en la instalación local. En Configuración puede registrar y editar productos maestros. El identificador se conserva en la configuración local del servidor y puede cambiarse para otras instalaciones.
+
+El cliente guarda solicitudes de movimientos, conteos y transferencias por usuario y empresa mediante almacenamiento local antes de enviarlas. El servidor exige identificador y conserva la respuesta; repetir una solicitud con otro contenido se rechaza. Los clientes anteriores deben actualizarse para incluirlo. La recepción de una compra es idempotente por su estado.
+
+En PostgreSQL aislado se aplicaron las migraciones hasta la versión 0006, se creó un registro anterior y se actualizó a la 0007. Se comprobaron operaciones simultáneas, se ejecutó pg_dump y pg_restore y se compararon recuentos de tablas y la ficha anterior. No se usó la base del usuario para la prueba de restauración.
+
+Go-UPC establece restricciones de reutilización y almacenamiento de datos y derechos separados sobre imágenes de terceros. Su página se consulta bajo instrucción del usuario, pero una respuesta no debe considerarse automáticamente autorizada para redistribución o almacenamiento compartido. La configuración del catálogo maestro debe utilizar fuentes con autorización adecuada.
+
+Validación anterior: 17 pruebas de la suite general aprobadas y una omitida por requerir PostgreSQL. Esa prueba omitida se ejecutó separadamente en PostgreSQL aislado y aprobó salidas, conteos y transferencias concurrentes. La validación posterior de interfaz y su evidencia se detallan a continuación.
+
+La matriz automatizada cubre autenticación en los endpoints existentes y comprobaciones de los cuatro roles para los flujos principales. Falta ampliar las combinaciones de empresa, sucursal y rol a todos los endpoints. La entrada LAN de desarrollo transporta tráfico HTTP y requiere una red privada de confianza; no es una configuración de publicación.
+
+## Validación final de Core y Stock
+
+Los datos de interfaz se crearon exclusivamente en PostgreSQL local aislado. En las pruebas de navegador se simuló el proveedor de identidad; las operaciones comerciales, respuestas y persistencia procedieron de FastAPI y PostgreSQL reales.
+
+| Endpoint o funcionalidad | Rol evaluado | Empresa y sucursal evaluadas | Resultado esperado | Resultado obtenido | Estado | Evidencia |
+|---|---|---|---|---|---|---|
+| Todos los endpoints privados del OpenAPI | Sin sesión | UUID arbitrarios | 401 | 401 en todas las rutas inventariadas | Aprobado | backend/test_core.py, test_all_private_openapi_routes_require_authentication |
+| Sesión | Token inválido o expirado simulado | Sin empresa | 401 | 401 | Aprobado con proveedor simulado | backend/test_core.py, test_isolation_and_roles |
+| Productos, categorías, proveedores, compras, importaciones e inventario | Propietario, encargado, analista y vendedor | Empresa asociada, dos sucursales | Escrituras por propietario y encargado; costos ocultos para vendedor | Coincide para la matriz parametrizada | Aprobado para casos cubiertos | backend/test_core.py, test_stock_role_permissions |
+| Catálogo global | Administrador y propietario común | Catálogo global y nueva empresa | Solo administrador configura maestro | Coincide | Aprobado | backend/test_core.py, test_master_access_is_explicit |
+| Core: empresas, sucursales y usuarios | Propietario, encargado, analista y vendedor | Empresa asociada y usuario adicional | Solo propietario crea sucursales o asigna usuarios; ningún rol adquiere permiso global | Coincide | Aprobado | backend/test_core.py, test_core_roles_cannot_self_escalate |
+| Productos, catálogo, categorías, inventario, proveedores, compras e importaciones | Propietario de otra empresa | Empresa A consultada desde B | 404 y sin cambios | 404 para los casos enumerados | Aprobado para casos cubiertos | backend/test_core.py, test_foreign_company_and_identifier_manipulation |
+| Movimientos, conteos, mínimo, transferencias y compras | Encargado restringido | Sucursal permitida y no permitida | Rechazar operaciones en sucursal no permitida | 404; compra ajena a sucursal omitida de listado | Aprobado | backend/test_core.py, test_restricted_branch_writes_and_purchases |
+| Productos, categorías, historial, inventario, proveedores, compras, transferencia y persistencia | Propietario | Empresa y dos sucursales aisladas | Persistir cambios y reflejar saldos | Coincide; arroz 8 unidades y costo 120 tras compra | Aprobado en navegador y PostgreSQL aislado | frontend/tests/stock-ui.cjs |
+| CSV y Excel, duplicados y confirmación | Propietario | Empresa y sucursal aisladas | Rechazar duplicado e importar fila válida | Coincide y productos persistidos | Aprobado en navegador y PostgreSQL aislado | frontend/tests/stock-import-ui.cjs |
+| Respuesta perdida y cierre de aplicación | Propietario | Empresa y sucursal aisladas | Reintentar solicitud guardada sin repetir movimiento | Un solo incremento tras recargar e iniciar sesión | Aprobado en navegador y PostgreSQL aislado | frontend/tests/stock-retry-ui.cjs |
+| Carga y error | Propietario | Empresa aislada | Mostrar procesamiento y error de código duplicado | Coincide | Aprobado en navegador | frontend/tests/stock-states-ui.cjs |
+| Estado vacío | Propietario | Empresa y sucursal aisladas recién creadas | Indicar ausencia de productos | Coincide | Aprobado en navegador | frontend/tests/stock-states-ui.cjs |
+| Navegación responsiva | Propietario | Empresa y sucursal aisladas | Acceso a productos sin desbordamiento horizontal | 1440×900, 1280×720, 768×1024, 390×844 y 360×800 aprobados | Aprobado en navegador | frontend/tests/stock-ui.cjs |
+| Cámara y áreas seguras físicas | Pendiente | Android e iOS | Escanear y respetar recortes del sistema | No ejecutado | Pendiente | docs/Guia-pruebas-fisicas.md |
+
+La suite general obtuvo 30 pruebas aprobadas y una omitida por requerir PostgreSQL aislado. La prueba de PostgreSQL se ejecutó por separado y fue aprobada en la revisión anterior. La matriz se amplió con los cuatro roles frente a una empresa ajena, manipulación de identificadores y tres roles restringidos frente a una sucursal no autorizada. Las combinaciones adicionales por cada identificador y por cada rol no se han enumerado exhaustivamente.
+
+Las pruebas en navegador requieren Microsoft Edge, playwright-core, backend/qa_ui_server.py y un PostgreSQL desechable local con las migraciones aplicadas. El servidor de interfaz exige INPULSO_UI_TEST=1, usuario fase1_qa y puerto 55473. Se ejecutan, en orden, stock-ui.cjs, stock-import-ui.cjs, stock-retry-ui.cjs y stock-states-ui.cjs desde frontend. Antes de la importación, ejecutar frontend/tests/create-xlsx.py con el Python del entorno virtual para generar el archivo Excel temporal. Las pruebas escriben datos en esa base desechable y se ejecutan una vez por base recién creada.
+
+## Regresión de cierre del 13 de diciembre de 2026
+
+El propietario confirmó como aprobadas las pruebas físicas de cámara y escaneo en Android e iOS, importación en teléfonos, áreas seguras y recuperación de solicitudes después de cerrar la aplicación. Se registran como confirmación manual del propietario.
+
+La suite general obtuvo 32 pruebas aprobadas y una omitida por requerir PostgreSQL aislado. La prueba omitida se ejecutó separadamente contra un PostgreSQL desechable y pasó. Se repitieron las cuatro pruebas de navegador contra FastAPI y PostgreSQL aislados; las operaciones comerciales, importaciones y recuperación pasaron. En esas pruebas se simuló exclusivamente la autenticación. TypeScript compiló.
+
+La matriz para rutas privadas se amplió a ausencia de sesión y tokens inválidos y vencidos simulados, cuatro roles en Core y Stock, acceso entre dos empresas, alteración de identificadores y restricciones de sucursal para encargado, analista y vendedor. La prueba de administración confirma que crear una empresa no otorga administración global. Cada endpoint privado inventariado exige sesión.
+
+Se consultó el servicio Auth real de Supabase con tokens malformados y con firma alterada. Supabase rechazó las solicitudes con 403, que el backend traduce a 401. Una muestra con fecha vencida también fue rechazada, pero tenía firma inválida, por lo que no demuestra de forma independiente la validación de caducidad.
+
+No se ejecutaron en esta regresión las pruebas de token válido, token realmente expirado con firma válida ni token de otro proyecto contra un proyecto Supabase aislado. Se requiere un proyecto de pruebas independiente o credenciales de una identidad de pruebas autorizada. No se crearon ni eliminaron usuarios en el proyecto del propietario.
+
+La fase permanece pendiente de esa validación real de autenticación. Los requisitos de HTTPS y las restricciones conocidas de Go-UPC se mantienen documentados en Infraestructura-produccion.md.

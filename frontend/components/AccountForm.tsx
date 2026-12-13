@@ -18,8 +18,10 @@ export function AccountForm({register}:{register:boolean}) {
       else setMessage('Revisa tu correo para confirmar la cuenta y luego inicia sesión.');
     }catch(e){setMessage(e instanceof Error?e.message:'Error de conexión')}finally{setBusy(false)}
   }
-  return <Screen><Text style={{fontSize:28,fontWeight:'700'}}>INpulso</Text><Panel>
-    <Text style={{fontSize:20}}>{register?'Crear cuenta':'Iniciar sesión'}</Text>
+  return <Screen><Text style={{fontSize:32,fontWeight:'800',color:'#32876B'}}>INpulso</Text><Text>El pulso de tu negocio</Text><Panel>
+    <Text style={{fontSize:26,fontWeight:'700'}}>{register?'Crea tu cuenta':'Te damos la bienvenida'}</Text>
+    <Text>{register?'Comienza con tus datos personales. Después podrás agregar tu empresa.':'Ingresa para continuar con tu negocio.'}</Text>
+    {register&&<Text>Paso 1 de 3 · Cuenta, empresa y sucursal</Text>}
     {register&&<Field label="Nombre" value={name} onChange={nameSet}/>}
     <Field label="Correo electrónico" value={email} onChange={emailSet}/>
     <Field label="Contraseña" value={password} onChange={passSet} secret/>
