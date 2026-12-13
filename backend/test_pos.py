@@ -9,7 +9,7 @@ from test_core import core_client  # noqa: F401
 
 def test_pos_route_inventory():
     expected = {('GET','/api/v1/pos/cajas'),('POST','/api/v1/pos/cajas'),
-        ('POST','/api/v1/pos/turnos/abrir'),('GET','/api/v1/pos/turnos/actual'),
+        ('POST','/api/v1/pos/turnos/abrir'),('GET','/api/v1/pos/turnos/actual'),('GET','/api/v1/pos/turnos'),
         ('POST','/api/v1/pos/turnos/{turno_id}/movimientos'),
         ('GET','/api/v1/pos/turnos/{turno_id}/resumen'),('POST','/api/v1/pos/turnos/{turno_id}/cerrar')}
     found = {(method.upper(), path) for path, methods in app.openapi()['paths'].items()
@@ -45,6 +45,9 @@ def test_cash_open_close_and_isolation(core_client):
     close = '/api/v1/pos/turnos/'+shift_id+'/cerrar'+q
     closed = client.post(close,headers=b,json={'efectivo_contado':14900})
     assert closed.status_code == 200 and closed.json()['diferencia'] == -100
+    history = client.get('/api/v1/pos/turnos'+q+'&sucursal_id='+branch,headers=b)
+    assert history.status_code == 200 and history.json()[0]['id'] == shift_id
+    assert client.get('/api/v1/pos/turnos?empresa_id='+foreign+'&sucursal_id='+branch,headers=b).status_code == 404
     assert client.post(close,headers=b,json={'efectivo_contado':14900}).status_code == 409
     assert client.post(move,headers=a,json={'tipo':'ingreso','monto':1,'motivo':'Tarde'}).status_code == 409
     assert client.post('/api/v1/pos/turnos/abrir'+q,headers=b,json=opening).status_code == 201

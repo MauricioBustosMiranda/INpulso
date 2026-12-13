@@ -6,6 +6,7 @@ import {Button,Field,Screen} from './Controls';
 import Stock from './Stock';
 import MasterCatalog from './MasterCatalog';
 import PosCash from './PosCash';
+import PosSales, {CartLine} from './PosSales';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 type Company={id:string,nombre:string,rol:string};
@@ -25,6 +26,7 @@ export default function CompanyDashboard(){
   const [branchId,setBranchId]=useState('');
   const [stockProgress,setStockProgress]=useState({products:false,inventory:false});
   const [page,setPage]=useState('Inicio');
+  const [cart,setCart]=useState<CartLine[]>([]);
   const {colors}=useTheme();
   const wide=useWindowDimensions().width>=760;
   const insets=useSafeAreaInsets();
@@ -41,6 +43,7 @@ export default function CompanyDashboard(){
     }).catch(()=>{});
     return ()=>{live=false};
   },[active,branchId,page]);
+  useEffect(()=>{setCart([])},[active,branchId]);
   function start(value:'empresa'|'sucursal'){setFields({});setMessage('');setForm(value)}
   async function addMember(){
     setBusy(true);setMessage('');
@@ -103,8 +106,8 @@ export default function CompanyDashboard(){
     <MasterCatalog/>
     <Button label="Cerrar sesión" onPress={async()=>{const result=await auth?.signOut();if(result?.error)setMessage(result.error.message)}}/>
   </Screen>;
-  const items=['Inicio','Productos','Escanear','Inventario','Movimientos','Compras','Proveedores','Caja POS','Configuración'];
-  const icons=['⌂','▣','⌗','▤','⇄','▧','♙','▣','⚙'];
+  const items=['Inicio','Productos','Escanear','Inventario','Movimientos','Compras','Proveedores','Caja POS','Vender','Configuración'];
+  const icons=['⌂','▣','⌗','▤','⇄','▧','♙','▣','▣','⚙'];
   const navigation=<ScrollView horizontal={!wide} showsHorizontalScrollIndicator={false} contentContainerStyle={{padding:8,gap:4}}>
     {items.map((item,i)=><Pressable key={item} accessibilityRole="button" accessibilityState={{selected:page===item}} onPress={()=>setPage(item)}
       style={{paddingVertical:12,paddingHorizontal:12,borderRadius:8,backgroundColor:page===item?'#167F70':'transparent',minWidth:wide?160:78}}>
@@ -125,7 +128,7 @@ export default function CompanyDashboard(){
       <View style={{flex:1}}>
         {page==='Configuración'?config:<ScrollView keyboardShouldPersistTaps="handled" style={{flex:1}} contentContainerStyle={{padding:wide?28:18,maxWidth:1000,width:'100%',alignSelf:'center',gap:12}}>
           {!active||!branchId?<Panel><Text style={{fontSize:22,fontWeight:'700'}}>Comienza con tu empresa</Text><Text>Selecciona una empresa y una sucursal para administrar su inventario.</Text><Button label="Ir a configuración" onPress={()=>setPage('Configuración')}/></Panel>:
-          page==='Caja POS'?<PosCash key={active+branchId} empresa={active} sucursal={branchId} role={companies.find(c=>c.id===active)?.rol||''}/>:<Stock key={active+branchId} empresa={active} sucursal={branchId} role={companies.find(c=>c.id===active)?.rol||''} tab={page} setTab={setPage} branches={branches}/>}
+          page==='Caja POS'?<PosCash key={active+branchId} empresa={active} sucursal={branchId} role={companies.find(c=>c.id===active)?.rol||''}/>:page==='Vender'?<PosSales empresa={active} sucursal={branchId} role={companies.find(c=>c.id===active)?.rol||''} cart={cart} setCart={setCart}/>:<Stock key={active+branchId} empresa={active} sucursal={branchId} role={companies.find(c=>c.id===active)?.rol||''} tab={page} setTab={setPage} branches={branches}/>}
         </ScrollView>}
       </View>
       {!wide&&<View style={{backgroundColor:'#0C3D38',paddingBottom:insets.bottom}}>{navigation}</View>}

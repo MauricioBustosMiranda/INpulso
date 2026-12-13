@@ -123,6 +123,15 @@ def active_shift(caja_id: UUID, link: Membership = Depends(membership), user: Id
     return record(shift) if shift else None
 
 
+@router.get('/turnos')
+def shift_history(sucursal_id: UUID, link: Membership = Depends(membership), user: Identity = Depends(identity), db: Session = Depends(session)):
+    allowed_branch(sucursal_id, link, db)
+    query = select(CashShift).where(CashShift.empresa_id == link.empresa_id, CashShift.sucursal_id == sucursal_id)
+    if link.rol == 'vendedor':
+        query = query.where(CashShift.usuario_id == user.id)
+    return [record(shift) for shift in db.scalars(query.order_by(CashShift.abierto.desc()).limit(100))]
+
+
 @router.post('/turnos/{turno_id}/movimientos', status_code=201)
 def cash_move(turno_id: UUID, data: MoveForm, link: Membership = Depends(membership), user: Identity = Depends(identity), db: Session = Depends(session)):
     manager(link)

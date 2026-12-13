@@ -10,8 +10,10 @@ Inicio autorizado por el propietario en un entorno controlado. Se parte de `feat
 - La apertura bloquea la caja y cuenta con un índice único parcial. Los movimientos y el cierre bloquean el turno. Las pruebas de PostgreSQL comprueban aperturas simultáneas.
 - Pantalla `Caja POS` conectada a los datos reales y a la autenticación existente. El menú aparece para la empresa y sucursal seleccionadas.
 
-Esta entrega no registra ventas ni pagos: el efectivo esperado comprende únicamente el fondo inicial y los ingresos y retiros registrados. No utilizar la pantalla como arqueo comercial completo.
+El cierre incluye confirmación y cancelación, y el historial lista turnos de la sucursal con restricciones por rol. La pantalla Vender consulta el catálogo real, filtra y busca por código, ofrece escáner de cámara y permite agregar, modificar y quitar productos de un carrito que se conserva al cambiar de pantalla. El carrito se limpia al cambiar de empresa o sucursal.
+
+Esta entrega no registra ventas ni pagos: el efectivo esperado comprende únicamente el fondo inicial y los ingresos y retiros registrados. El carrito no modifica existencias ni confirma una venta. No utilizar la pantalla como arqueo comercial completo.
 
 ## Siguiente trabajo
 
-Quedan pendientes edición y administración completa de cajas, historial de turnos, carrito y escáner POS, promociones y descuentos, pagos, venta transaccional, comprobantes, historial de ventas, devoluciones y anulaciones, integración total de la interfaz y validación física. También faltan idempotencia de los movimientos de caja y protección adicional frente a reintentos de cierre. No se debe utilizar este avance como sistema comercial de producción.
+Quedan pendientes edición y administración completa de cajas, validación física del escáner POS, promociones y descuentos, pagos, venta transaccional, comprobantes, historial de ventas, devoluciones y anulaciones, integración total de la interfaz y validación física. También faltan idempotencia de los movimientos de caja y protección adicional frente a reintentos de cierre. No se debe utilizar este avance como sistema comercial de producción.
