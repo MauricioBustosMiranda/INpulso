@@ -320,11 +320,14 @@ def test_master_access_is_explicit(core_client, monkeypatch):
     b = {"Authorization":"Bearer b"}
     payload = {"codigo":"12345678","nombre":"Producto","origen":"autorizado","estado_validacion":"pendiente"}
     monkeypatch.setenv("INPULSO_ADMIN_IDS", users["a"])
+    assert client.get("/api/v1/catalogo/administracion",headers=b).status_code == 403
     assert client.post("/api/v1/catalogo/administracion",headers=b,json=payload).status_code == 403
     created = client.post("/api/v1/catalogo/administracion",headers=a,json=payload)
     assert created.status_code == 201
     assert client.patch("/api/v1/catalogo/administracion/"+created.json()["id"],headers=b,json=payload).status_code == 403
     assert client.get("/api/v1/catalogo/administracion",headers=a).json()[0]["nombre"] == "Producto"
+    payload["nombre"] = "Actualizado"
+    assert client.patch("/api/v1/catalogo/administracion/"+created.json()["id"],headers=a,json=payload).status_code == 200
     client.post("/api/v1/empresas",headers=b,json={"nombre":"Empresa de nuevo propietario"})
     assert client.post("/api/v1/catalogo/administracion",headers=b,json=payload).status_code == 403
 
@@ -353,6 +356,10 @@ def test_stock_role_permissions(core_client, role, read_cost, can_write):
         db.commit()
     row = client.get("/api/v1/productos"+query+"&sucursal_id="+branch,headers=member).json()[0]
     assert ("costo" in row) == read_cost
+    detail=client.get("/api/v1/productos/"+product+query,headers=member).json()
+    lookup=client.get("/api/v1/catalogo/buscar"+query+"&codigo=test",headers=member).json()
+    assert ("costo" in detail) == read_cost
+    assert ("costo" in lookup["producto"]) == read_cost
     history = client.get("/api/v1/productos/"+product+"/historial"+query,headers=member)
     assert history.status_code == (200 if read_cost else 403)
     for path in ["/api/v1/categorias", "/api/v1/proveedores", "/api/v1/compras",
