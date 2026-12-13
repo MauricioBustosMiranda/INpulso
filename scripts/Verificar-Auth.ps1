@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $settings = Get-Content -Raw (Join-Path $env:LOCALAPPDATA 'INpulso/core.json') | ConvertFrom-Json
 Write-Host 'Verificación de inicio de sesión con Supabase.'

@@ -38,7 +38,16 @@ def main():
     response = httpx.post(url + "/auth/v1/token?grant_type=password", headers={"apikey": key},
                           json={"email":os.environ["INPULSO_TEST_EMAIL"],"password":os.environ["INPULSO_TEST_PASSWORD"]},
                           timeout=15)
-    response.raise_for_status()
+    if not response.is_success:
+        try:
+            code = response.json().get("error_code", "")
+        except ValueError:
+            code = ""
+        if code == "invalid_credentials":
+            raise RuntimeError("Supabase rechazó el correo o la contraseña. Revisa la cuenta usada para entrar a INpulso.")
+        if code == "email_not_confirmed":
+            raise RuntimeError("El correo todavía no ha sido confirmado en Supabase.")
+        raise RuntimeError(f"Supabase rechazó el acceso (HTTP {response.status_code}, código {code or 'no disponible'}).")
     token = response.json()["access_token"]
     user = identity(HTTPAuthorizationCredentials(scheme="Bearer",credentials=token))
     assert user.email
