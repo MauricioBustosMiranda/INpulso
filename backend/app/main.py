@@ -33,9 +33,10 @@ app.include_router(stock_router)
 app.include_router(pos_router)
 build = Path(__file__).resolve().parents[2] / "frontend" / "dist-core"
 if build.is_dir():
+    @app.get('/', include_in_schema=False)
     @app.get("/login", include_in_schema=False)
     @app.get("/registro", include_in_schema=False)
     def account_page():
-        return FileResponse(build / "index.html")
+        return FileResponse(build / "index.html", headers={"Cache-Control": "no-store"})
 
     app.mount("/", StaticFiles(directory=build, html=True), name="web")
