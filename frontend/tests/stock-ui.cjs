@@ -50,6 +50,11 @@ async function main() {
     await page.getByText('Categoría guardada').waitFor();
     const firstCard=page.getByText('Arroz QA',{exact:true}).first().locator('..');
     await firstCard.getByRole('button',{name:'Editar producto'}).click();
+    await button(page,'Cerrar formulario').click();
+    await button(page,'+ Nuevo producto').click();
+    assert.equal(await page.getByLabel('Nombre',{exact:true}).inputValue(),'','Cancelar edición debe limpiar la ficha');
+    await button(page,'Cerrar formulario').click();
+    await firstCard.getByRole('button',{name:'Editar producto'}).click();
     await page.getByLabel('Costo unitario CLP').fill('110');
     await page.getByLabel('Precio de venta CLP').fill('220');
     await button(page,'Guardar producto').click();
@@ -78,6 +83,9 @@ async function main() {
     await page.getByLabel('Nombre del proveedor').fill('Proveedor QA');
     await button(page,'Guardar proveedor').click();
     await page.getByText('Proveedor guardado').waitFor();
+    await button(page,'Editar proveedor').click();
+    await button(page,'Cancelar edición de proveedor').click();
+    assert.equal(await page.getByLabel('Nombre del proveedor').inputValue(),'');
     await button(page,'Editar proveedor').click();
     await page.getByLabel('Contacto del proveedor').fill('contacto QA');
     await button(page,'Guardar proveedor').click();

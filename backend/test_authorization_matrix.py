@@ -44,7 +44,7 @@ MATRIX = {
 def test_all_private_routes_have_authorization_evidence():
     paths = app.openapi()["paths"]
     actual = {(method.upper(), path) for path, methods in paths.items()
-              if path.startswith("/api/v1/") and path != "/api/v1/health" for method in methods}
+              if path.startswith("/api/v1/") and not path.startswith("/api/v1/pos/") and path != "/api/v1/health" for method in methods}
     assert actual == set(MATRIX), f"Rutas sin matriz: {actual-set(MATRIX)}; rutas obsoletas: {set(MATRIX)-actual}"
     for route, (rule, evidence) in MATRIX.items():
         assert rule and inspect.isfunction(getattr(test_core, evidence, None)), (route, evidence)

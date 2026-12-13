@@ -120,10 +120,13 @@ def writable(link: Membership):
         raise HTTPException(403, "No tienes permiso para modificar inventario")
 
 
-def begin_operation(data, kind, link, user, db):
+def begin_operation(data, kind, link, user, db, context=None):
     if data.solicitud_id is None:
         return None, None
-    payload = json.dumps(data.model_dump(mode="json", exclude={"solicitud_id"}), sort_keys=True, separators=(",", ":"))
+    content = data.model_dump(mode="json", exclude={"solicitud_id"})
+    if context is not None:
+        content = {"datos": content, "contexto": context}
+    payload = json.dumps(content, sort_keys=True, separators=(",", ":"))
     digest = hashlib.sha256(payload.encode()).hexdigest()
     insert = postgres_insert if db.get_bind().dialect.name == "postgresql" else sqlite_insert
     stmt = insert(IdempotentOperation).values(solicitud_id=data.solicitud_id, empresa_id=link.empresa_id,

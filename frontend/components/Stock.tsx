@@ -41,6 +41,7 @@ export default function Stock({empresa,sucursal,role,tab,setTab,branches}:{empre
   const scanLock=useRef(false);
   const query='?empresa_id='+empresa+'&sucursal_id='+sucursal;
   const canWrite=role==='propietario'||role==='encargado';
+  function resetProductForm(){setEditing('');setCode('');setName('');setCategory('');setCost('');setPrice('');setLookupDetails(null);setLookupMessage('')}
   async function refresh(){
     const [p,m,s,c,k]=await Promise.all([core('/productos'+query),core('/inventario/movimientos'+query),core('/proveedores?empresa_id='+empresa),core('/compras?empresa_id='+empresa),core('/categorias?empresa_id='+empresa)]);
     setProducts(p);setMoves(m);setSuppliers(s);setPurchases(c);setCategories(k);
@@ -109,7 +110,7 @@ export default function Stock({empresa,sucursal,role,tab,setTab,branches}:{empre
     </>}
     {(tab==='Productos'||tab==='Inventario')&&<>
       <Text style={{fontSize:21,fontWeight:'700'}}>{tab==='Productos'?'Mis productos':'Control de inventario'}</Text>
-      {tab==='Productos'&&canWrite&&<Button label={adding?'Cerrar formulario':'+ Nuevo producto'} onPress={()=>setAdding(!adding)}/>}
+      {tab==='Productos'&&canWrite&&<Button label={adding?'Cerrar formulario':'+ Nuevo producto'} onPress={()=>{resetProductForm();setAdding(!adding)}}/>}
       {tab==='Productos'&&canWrite&&<Button label="Importar productos CSV o Excel" disabled={busy} onPress={()=>run(async()=>{
         const result=await DocumentPicker.getDocumentAsync({type:['text/csv','text/plain','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],copyToCacheDirectory:true});
         if(result.canceled)return;
@@ -228,7 +229,7 @@ export default function Stock({empresa,sucursal,role,tab,setTab,branches}:{empre
         <Button label="Guardar proveedor" disabled={busy||!supplierName.trim()} onPress={()=>run(async()=>{
           await core('/proveedores'+(supplierEdit?'/'+supplierEdit:'')+'?empresa_id='+empresa,{nombre:supplierName.trim(),rut:supplierRut.trim(),contacto:supplierContact.trim()},supplierEdit?'PATCH':undefined);
           setSupplierName('');setSupplierRut('');setSupplierContact('');setSupplierEdit('');setMessage('Proveedor guardado');
-        })}/></Panel>}
+        })}/>{!!supplierEdit&&<Button label="Cancelar edición de proveedor" disabled={busy} onPress={()=>{setSupplierEdit('');setSupplierName('');setSupplierRut('');setSupplierContact('')}}/>}</Panel>}
     </>}
     {tab==='Compras'&&<><Text style={{fontSize:23,fontWeight:'700'}}>Compras y recepción</Text>
       {canWrite&&<Panel><Text style={{fontWeight:'700'}}>Registrar compra</Text><Text>Proveedor</Text>
