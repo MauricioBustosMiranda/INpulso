@@ -81,3 +81,5 @@ El verificador backend/verify_supabase_identity.py usa una identidad ya existent
 Por solicitud del propietario se habilitó la pantalla web de recuperación de contraseña y Supabase envió un correo a la cuenta propietaria. La pantalla se verificó con un proveedor de identidad simulado y el propietario confirmó haber actualizado la contraseña.
 
 La fase permanece pendiente de esa validación real de autenticación. Los requisitos de HTTPS y las restricciones conocidas de Go-UPC se mantienen documentados en Infraestructura-produccion.md.
+
+La etiqueta v0.1.0 identifica el commit c694d6b, correspondiente a la base Core anterior al trabajo de Stock. La rama feature/stock-foundation se publicó para revisión mediante un pull request borrador. La etiqueta v0.2.0 queda pendiente de la aprobación de Fase 1 y la integración autorizada a main.
