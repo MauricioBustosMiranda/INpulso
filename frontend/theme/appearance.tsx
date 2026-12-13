@@ -2,8 +2,8 @@ import React, {createContext, useContext, useEffect, useState} from 'react';
 import {Pressable, Text as NativeText, TextProps, useColorScheme, View} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const light = {bg:'#FFFFFF', surface:'#F3F5F7', ink:'#182230', muted:'#485760', line:'#B8C3C0', brand:'#142D29', accent:'#20684F'};
-const dark = {bg:'#282A2B', surface:'#343738', ink:'#FFFFFF', muted:'#D4DCDA', line:'#657370', brand:'#142D29', accent:'#69E1AA'};
+const light = {bg:'#F5F7F9', surface:'#FFFFFF', ink:'#182230', muted:'#667085', line:'#E5E7EB', brand:'#0B3D3B', accent:'#0F766E'};
+const dark = {bg:'#202223', surface:'#303334', ink:'#FFFFFF', muted:'#D4DCDA', line:'#657370', brand:'#0B3D3B', accent:'#34D399'};
 const Theme = createContext({colors:light, isDark:false, toggle:()=>{}});
 export const useTheme = () => useContext(Theme);
 
@@ -25,10 +25,10 @@ export function Text({style,...props}:TextProps) {
   return <NativeText {...props} style={[{color:colors.ink},style]}/>;
 }
 
-export function ThemeButton() {
+export function ThemeButton({onDark=false}:{onDark?:boolean}) {
   const {colors,isDark,toggle}=useTheme();
-  return <Pressable accessibilityRole="button" onPress={toggle} style={{alignSelf:'flex-start',padding:10,borderRadius:8,borderColor:colors.line,borderWidth:1}}>
-    <Text>{isDark?'Usar modo claro':'Usar modo oscuro'}</Text>
+  return <Pressable accessibilityRole="button" accessibilityLabel={isDark?'Usar modo claro':'Usar modo oscuro'} onPress={toggle} style={{alignSelf:'flex-start',padding:10,borderRadius:20}}>
+    <Text style={{fontSize:20,color:onDark?'#D1FAE5':colors.muted}}>{isDark?'☀':'☾'}</Text>
   </Pressable>;
 }
 

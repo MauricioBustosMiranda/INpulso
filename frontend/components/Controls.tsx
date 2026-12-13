@@ -1,10 +1,12 @@
 import {Pressable,ScrollView,TextInput,View} from 'react-native';
 import {Text,ThemeButton,useTheme} from '../theme/appearance';
 import type {PropsWithChildren} from 'react';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 export function Screen({children}:PropsWithChildren) {
   const {colors}=useTheme();
-  return <ScrollView keyboardShouldPersistTaps="handled" style={{backgroundColor:colors.bg}} contentContainerStyle={{padding:22,paddingTop:48,gap:16,width:'100%',maxWidth:760,alignSelf:'center'}}><ThemeButton/>{children}</ScrollView>;
+  const insets=useSafeAreaInsets();
+  return <ScrollView keyboardShouldPersistTaps="handled" style={{backgroundColor:colors.bg}} contentContainerStyle={{padding:22,paddingTop:Math.max(24,insets.top),paddingBottom:22+insets.bottom,gap:16,width:'100%',maxWidth:760,alignSelf:'center'}}><ThemeButton/>{children}</ScrollView>;
 }
 export function Field({label,value,onChange,secret=false}:{label:string,value:string,onChange:(v:string)=>void,secret?:boolean}) {
   const {colors}=useTheme();
