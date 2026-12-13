@@ -1,17 +1,18 @@
 """Concurrency checks for a disposable PostgreSQL database."""
 import os
 from concurrent.futures import ThreadPoolExecutor
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from app.core.database import session
 from app.core.model_v1 import Company, Membership, Profile
 from app.core.security import Identity, identity
+from app.core.stock_models import StockBalance, StockMovement, IdempotentOperation, Purchase
 from app.main import app
 
 
@@ -49,6 +50,27 @@ def test_concurrent_stock_changes():
             common = {"producto_id":product, "sucursal_id":branch, "motivo":"Prueba", "cantidad":10}
             response = client.post("/api/v1/inventario/movimientos"+query, json={**common,"solicitud_id":str(uuid4())})
             assert response.status_code == 200
+            # Cambiar solo la identidad de la petición: el analista no puede escribir.
+            analyst = Identity(id=uuid4(), email="analyst@example.invalid", nombre="Analista")
+            with Session(engine) as db:
+                db.add(Profile(**analyst.model_dump()))
+                db.flush()
+                db.add(Membership(usuario_id=analyst.id, empresa_id=org.id, rol="analista"))
+                db.commit()
+                def stock_snapshot():
+                    balance = db.get(StockBalance, (UUID(product), UUID(branch)))
+                    return (balance.cantidad, len(list(db.scalars(select(StockMovement.id)))),
+                            len(list(db.scalars(select(IdempotentOperation.solicitud_id)))),
+                            len(list(db.scalars(select(Purchase.id)))))
+                before = stock_snapshot()
+            app.dependency_overrides[identity] = lambda: analyst
+            rejected = client.post('/api/v1/inventario/movimientos'+query,
+                json={**common,'solicitud_id':str(uuid4())})
+            assert rejected.status_code == 403
+            with Session(engine) as db:
+                after = stock_snapshot()
+            assert after == before
+            app.dependency_overrides[identity] = lambda: actor
             common["cantidad"] = -7
             def sell(_):
                 return client.post("/api/v1/inventario/movimientos"+query,
