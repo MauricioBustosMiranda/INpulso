@@ -17,15 +17,22 @@ async function main(){
    await page.getByText('Nueva venta',{exact:true}).waitFor();
    await page.getByLabel('Buscar nombre o código').fill('SKU-001');
    try{await page.getByRole('button',{name:'Agregar Arroz QA'}).click({timeout:10000})}catch(error){console.log('Pantalla carrito:',await page.locator('body').innerText());throw error}
-   await page.getByText('Carrito · 1 unidades').waitFor();
+   await page.getByText('Carrito · 1 unidades',{exact:true}).waitFor();
    await page.getByRole('button',{name:'+ Arroz QA',exact:true}).click();
-   await page.getByText('Carrito · 2 unidades').waitFor();
+   await page.getByText('Carrito · 2 unidades',{exact:true}).waitFor();
    await page.getByRole('button',{name:/Inicio/}).first().click();
    await page.getByRole('button',{name:/Vender/}).click();
-   await page.getByText('Carrito · 2 unidades').waitFor();
+   await page.getByText('Carrito · 2 unidades',{exact:true}).waitFor();
    await page.getByRole('button',{name:'− Arroz QA',exact:true}).click();
-   await page.getByText('Carrito · 1 unidades').waitFor();
+   await page.getByText('Carrito · 1 unidades',{exact:true}).waitFor();
    await page.getByRole('button',{name:'Quitar Arroz QA',exact:true}).click();
+   await page.getByText('Agrega productos para comenzar.').waitFor();
+   await page.getByRole('button',{name:'Agregar Arroz QA'}).click();
+   await page.getByRole('button',{name:'Cancelar carrito',exact:true}).click();
+   await page.getByRole('button',{name:'Seguir con la venta',exact:true}).click();
+   await page.getByText('Carrito · 1 unidades',{exact:true}).waitFor();
+   await page.getByRole('button',{name:'Cancelar carrito',exact:true}).click();
+   await page.getByRole('button',{name:'Confirmar cancelación',exact:true}).click();
    await page.getByText('Agrega productos para comenzar.').waitFor();
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false,`Desbordamiento ${width}`);
    console.log(`Carrito: búsqueda, cantidades, navegación y eliminación ${width}x${height}: OK`);

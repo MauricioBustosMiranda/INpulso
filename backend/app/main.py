@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from app.api.v1.core import router
 from app.api.v1.stock import router as stock_router
 from app.api.v1.pos import router as pos_router
+from app.api.v1.pos_sales import router as pos_sales_router
 
 app = FastAPI(title="INpulso Core", version="1.0")
 
@@ -31,7 +32,8 @@ app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in origins if 
 app.include_router(router)
 app.include_router(stock_router)
 app.include_router(pos_router)
-build = Path(__file__).resolve().parents[2] / "frontend" / "dist-core"
+app.include_router(pos_sales_router)
+build = Path(os.environ.get('INPULSO_WEB_BUILD', str(Path(__file__).resolve().parents[2] / 'frontend' / 'dist-core')))
 if build.is_dir():
     @app.get('/', include_in_schema=False)
     @app.get("/login", include_in_schema=False)

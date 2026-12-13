@@ -1,5 +1,7 @@
 # QA funcional del MVP
 
+La tabla de la primera secci?n es hist?rica; el estado m?s reciente del POS figura en la secci?n de validaci?n de ventas al final.
+
 Inventario est?tico del frontend: **68 declaraciones de Button**, **6 de Pressable**, **37 de Field** y **2 de CameraView**. No equivalen al n?mero de controles visibles: algunos se repiten por datos, permisos o pantallas y los componentes de demostraci?n no son parte de la sesi?n autenticada. La tabla cuenta casos de acci?n agrupados, no botones f?sicos. No se declara exhaustiva la cobertura de cada control.
 
 Las acciones marcadas aprobadas abajo se ejecutaron en navegador con identidad simulada y FastAPI y PostgreSQL aislados; no se usaron datos del negocio del usuario. Las pruebas f?sicas de c?mara y de estos cambios en Android/iOS no se ejecutaron. Los recorridos Stock y POS probaron dimensiones de escritorio, notebook, tablet y m?vil 390/360 cuando se indica en los scripts. La prueba `pos-cart-ui.cjs` primero fall? por una espera insuficiente de la pantalla; despu?s de esperar la pantalla Nueva venta, pas?.
@@ -56,3 +58,29 @@ Las acciones marcadas aprobadas abajo se ejecutaron en navegador con identidad s
 **Conteo de esta tabla:** 46 grupos de acciones inventariados; 35 con recorrido web ejecutado; 11 grupos pendientes. Dentro de los ejecutados, 4 grupos incluyen correcciones y repetici?n de pruebas. Estos n?meros no representan cobertura completa de las 68 declaraciones de bot?n; faltan casos, estados, roles y pruebas f?sicas.
 
 La auditor?a integral de seguridad permanece para la Fase 8. El carrito permite consultar y seleccionar productos reales pero no registra una venta ni modifica existencias. Pagos, descuentos, promociones, confirmaci?n transaccional, comprobantes y devoluciones siguen pendientes.
+
+## Validaci?n de ventas POS ? avance posterior
+
+Las pruebas utilizan identidad simulada, FastAPI y PostgreSQL aislados. El backend se prob? con `test_pos_sales.py`, `test_pos.py` y `run_pos_sales_qa.py`; la interfaz se ejercit? con `pos-sale-ui.cjs`, `pos-sale-retry-ui.cjs`, `pos-cash-retry-ui.cjs`, `pos-cart-ui.cjs` y `pos-cash-ui.cjs`. No se ejecutaron las nuevas pruebas en Android ni iOS f?sicos.
+
+| Acci?n | Resultado observado | Estado web | Android | iOS |
+|---|---|---|---|---|
+| Configurar promoci?n 2x1 | Configurada y aplicada en venta con PostgreSQL aislado | APROBADO | PENDIENTE DE VALIDACI?N F?SICA | PENDIENTE DE VALIDACI?N F?SICA |
+| Promociones 3x2, precio promocional y descuentos | C?lculos y l?mites comprobados en backend | PENDIENTE DE VALIDACI?N F?SICA | PENDIENTE DE VALIDACI?N F?SICA | PENDIENTE DE VALIDACI?N F?SICA |
+| Pago mixto y vuelto | Venta con efectivo y d?bito, vuelto y persistencia comprobados | APROBADO | PENDIENTE DE VALIDACI?N F?SICA | PENDIENTE DE VALIDACI?N F?SICA |
+| Confirmar venta | Venta, detalles, pagos y descuento de inventario comprobados | APROBADO | PENDIENTE DE VALIDACI?N F?SICA | PENDIENTE DE VALIDACI?N F?SICA |
+| Respuesta perdida de venta | Solicitud recuperada tras recargar, sin duplicaci?n | APROBADO | PENDIENTE DE VALIDACI?N F?SICA | PENDIENTE DE VALIDACI?N F?SICA |
+| Comprobante y devoluci?n parcial | Comprobante interno y devoluci?n persistida con restituci?n de stock | APROBADO | PENDIENTE DE VALIDACI?N F?SICA | PENDIENTE DE VALIDACI?N F?SICA |
+| Anular venta | Anulaci?n compensatoria persistida | APROBADO | PENDIENTE DE VALIDACI?N F?SICA | PENDIENTE DE VALIDACI?N F?SICA |
+| Respuesta perdida de movimiento de caja | Movimiento recuperado tras recargar, sin duplicaci?n | APROBADO | PENDIENTE DE VALIDACI?N F?SICA | PENDIENTE DE VALIDACI?N F?SICA |
+| Ventas y devoluciones simult?neas | PostgreSQL: ?ltima unidad y devoluci?n no se duplican | NO APLICA | NO APLICA | NO APLICA |
+
+El flujo completo de venta y devoluci?n se prob? en escritorio. Caja y carrito se probaron tambi?n en notebook, tablet y anchos de 390 y 360 p?xeles; esto no sustituye la c?mara ni las pruebas f?sicas. La auditor?a integral queda para Fase 8.
+
+### Resultado de regresi?n de esta entrega
+
+- Backend general: 221 pruebas aprobadas y 4 omitidas por requerir integraciones externas en esa ejecuci?n. Las pruebas focalizadas de POS aprobaron por separado; PostgreSQL aislado ejecut? 14 pruebas de venta, inventario, descuentos y concurrencia.
+- Navegador: se comprob? una venta de varios productos con 2x1, pago mixto y vuelto; comprobante, devoluci?n parcial y anulaci?n. Se comprob? la recuperaci?n tras perder la respuesta de una venta y de un movimiento de caja, sin duplicaciones en PostgreSQL. La identidad se simul? para estas pruebas y los datos fueron exclusivamente aislados.
+- Caja y carrito se ejercitaron en escritorio, notebook, tablet y anchos de 390 y 360 p?xeles. TypeScript y compilaci?n de paquetes web, Android e iOS aprobaron. Los paquetes compilados no equivalen a pruebas en dispositivos f?sicos.
+- Se aplic? la migraci?n 0009 a la base de desarrollo despu?s de un respaldo verificable y de comparar recuentos. No se usaron datos de esa base para las pruebas destructivas ni para generar ventas de prueba.
+- Pendientes: probar venta, c?mara, pago, devoluci?n y arqueo desde tel?fonos Android/iOS f?sicos; validar l?mites configurables de descuentos y retiros y la configuraci?n tributaria para productos exentos o con tasas distintas. La tasa uniforme referencial de 19 % fue confirmada por el propietario para su negocio.

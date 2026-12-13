@@ -18,7 +18,13 @@ export async function core(path:string, body?:Record<string,unknown>, method?:'P
     headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
     ...(body?{body:JSON.stringify(body)}:{})
   });
-  const result=await res.json();
-  if(!res.ok) throw Object.assign(new Error(typeof result.detail==='string'?result.detail:'Revisa los campos de la ficha'), {status:res.status});
+  let result:any;
+  try{result=await res.json()}catch{
+    throw Object.assign(new Error('El servicio no pudo responder. Inténtalo nuevamente.'), {status:res.status});
+  }
+  if(!res.ok){
+    const detail=typeof result.detail==='string'?result.detail:Array.isArray(result.detail)?result.detail.map((item:{msg?:string})=>item.msg?.replace(/^Value error, /,'')).filter(Boolean).join(' · '):'';
+    throw Object.assign(new Error(detail||'Revisa los campos de la ficha'), {status:res.status});
+  }
   return result;
 }

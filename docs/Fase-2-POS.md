@@ -1,19 +1,20 @@
 # Fase 2 — INpulso POS
 
-Inicio autorizado por el propietario en un entorno controlado. Se parte de `feature/stock-foundation`; las validaciones exhaustivas de Stock pasan a la Fase 8 y no se consideran una certificación de seguridad.
+Entorno de desarrollo privado sobre `feature/pos-foundation`. La Fase 8 conserva la auditoría integral de seguridad; este módulo no constituye certificación ni autorización para uso productivo.
 
-## Avance inicial
+## Funcionalidad
 
-- Migración `0008_pos_cajas`: cajas por empresa y sucursal, turnos y movimientos de caja. Se probó exclusivamente en PostgreSQL desechable; no se aplicó a la base del usuario.
-- Creación de cajas por propietario o encargado, asignación opcional a un usuario de la empresa, apertura por propietario, encargado o vendedor asignado, y un único turno abierto por caja.
-- Ingresos y retiros por propietario o encargado; resumen y cierre con efectivo contado, esperado y diferencia. Un vendedor puede operar su propio turno. El importe se almacena en pesos enteros CLP; no se usa punto flotante.
-- La apertura bloquea la caja y cuenta con un índice único parcial. Los movimientos y el cierre bloquean el turno. Las pruebas de PostgreSQL comprueban aperturas simultáneas.
-- Pantalla `Caja POS` conectada a los datos reales y a la autenticación existente. El menú aparece para la empresa y sucursal seleccionadas.
+- Cajas por sucursal, apertura, ingresos y retiros, historial de turnos, cierre y arqueo. Un vendedor solo opera su turno y requiere caja asignada. Movimientos de caja, ventas, devoluciones y anulaciones guardan identificadores de solicitud para reintentos; caja, turno, productos y venta se bloquean al realizar operaciones concurrentes.
+- Catálogo comercial de la empresa, búsqueda por nombre/código, cámara, carrito persistente durante navegación, cantidades, descuentos por producto y generales, 2x1, 3x2 y precio promocional. Las promociones configuradas tienen producto, estado y vigencia; solo propietario y encargado las administran o aplican. El vendedor tiene límite de descuento cero mientras no exista configuración de límites.
+- Precios de Stock se consultan nuevamente en el servidor al calcular y confirmar. Se aplica como máximo una promoción o un descuento individual por línea; después se permite un descuento general. No se aceptan totales negativos. El descuento general se distribuye entre las líneas y los remanentes de redondeo se asignan sin exceder cada línea.
+- Los importes CLP de precio, pago y descuentos monetarios se registran en pesos enteros; cálculos financieros en Python usan `Decimal`, redondeo al peso más cercano con mitad hacia arriba y PostgreSQL `numeric`. Por confirmación del propietario, el desglose referencial supone precios y costos con IVA incluido de 19 % para todos los productos. Neto = total / 1,19, redondeado al peso; impuesto = total − neto. El costo neto histórico es costo incluido / 1,19 y el margen bruto compara importes netos. Esto no determina el tratamiento tributario de artículos exentos, tasas especiales u otras empresas y no constituye un documento fiscal.
+- Efectivo, débito, crédito, transferencia, otros y pagos mixtos se registran internamente sin procesar pagos electrónicos. El servidor valida suma, efectivo recibido y vuelto. La operación de venta conserva nombre, código, precios, costos, promoción, descuento e importes históricos; descuenta stock y crea movimientos dentro de una transacción.
+- Historial paginado por sucursal, filtros y comprobante interno sin validez tributaria; los vendedores solo pueden consultar sus propias ventas y no reciben costos ni márgenes. Referencia tributaria externa opcional, sin emitir DTE.
+- Devoluciones parciales, totales y anulaciones por propietario/encargado. Se guarda motivo, medio, usuario, cantidades, importe y condición apta; solo los productos aptos vuelven al inventario. La anulación de una venta parcialmente devuelta se rechaza; se deben devolver las unidades restantes. Los reintegros acumulados se redondean por línea sin superar el importe histórico.
+- Arqueo esperado = fondo inicial + efectivo aplicado en ventas + ingresos − retiros − devoluciones en efectivo. La parte de tarjeta o transferencia no incrementa el efectivo.
 
-El cierre incluye confirmación y cancelación, y el historial lista turnos de la sucursal con restricciones por rol. La pantalla Vender consulta el catálogo real, filtra y busca por código, ofrece escáner de cámara y permite agregar, modificar y quitar productos de un carrito que se conserva al cambiar de pantalla. El carrito se limpia al cambiar de empresa o sucursal.
+## Infraestructura y alcance
 
-Esta entrega no registra ventas ni pagos: el efectivo esperado comprende únicamente el fondo inicial y los ingresos y retiros registrados. El carrito no modifica existencias ni confirma una venta. No utilizar la pantalla como arqueo comercial completo.
+La migración `0009_pos_ventas` se aplicó a la base de desarrollo después de verificar destino, generar un respaldo completo y comparar recuentos antes y después; no se reinicializó la base. La aplicación unificada continúa en `http://localhost:8002` y Expo Go. El comprobante es interno, y no se integran SII ni procesadores de pago.
 
-## Siguiente trabajo
-
-Quedan pendientes edición y administración completa de cajas, validación física del escáner POS, promociones y descuentos, pagos, venta transaccional, comprobantes, historial de ventas, devoluciones y anulaciones, integración total de la interfaz y validación física. También faltan idempotencia de los movimientos de caja y protección adicional frente a reintentos de cierre. No se debe utilizar este avance como sistema comercial de producción.
+Pendientes: configuración tributaria por producto o empresa para exentos/tasas distintas, límites configurables de descuentos y retiros del vendedor, edición completa de cajas, revisión física en Android/iOS de venta, escáner, pago y devolución, y auditoría integral de seguridad. La pérdida de respuesta en ventas y caja se prueba con identidad simulada y base PostgreSQL aislada; la validación de dispositivos reales debe hacerse aparte. No se recomienda utilizar este entorno para operaciones comerciales reales.

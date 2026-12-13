@@ -18,6 +18,8 @@ def main():
     env = os.environ.copy()
     env['DATABASE_URL'] = 'postgresql+psycopg://fase1_qa@127.0.0.1:55473/fase1_qa'
     env['INPULSO_UI_TEST'] = '1'
+    if os.environ.get('INPULSO_QA_WEB_BUILD'):
+        env['INPULSO_WEB_BUILD']=os.environ['INPULSO_QA_WEB_BUILD']
     server = None
     started = False
     try:
@@ -42,7 +44,7 @@ def main():
             raise RuntimeError('El servidor aislado de QA no respondió')
         frontend = project/'frontend'
         subprocess.run([os.sys.executable,'tests/create-xlsx.py'],cwd=frontend,check=True)
-        tests = os.environ.get('INPULSO_QA_TESTS', 'stock-ui.cjs,stock-import-ui.cjs,stock-retry-ui.cjs,stock-states-ui.cjs,pos-cart-ui.cjs,pos-cash-ui.cjs').split(',')
+        tests = os.environ.get('INPULSO_QA_TESTS', 'stock-ui.cjs,stock-import-ui.cjs,stock-retry-ui.cjs,stock-states-ui.cjs,pos-cart-ui.cjs,pos-cash-ui.cjs,pos-sale-ui.cjs,pos-sale-retry-ui.cjs,pos-cash-retry-ui.cjs').split(',')
         for test in tests:
             subprocess.run(['node','tests/'+test],cwd=frontend,env=env,check=True)
         if 'pos-cash-ui.cjs' in tests:
@@ -50,6 +52,25 @@ def main():
                 count = db.execute("SELECT count(*) FROM inpulso_core.pos_turnos WHERE estado='cerrado' AND fondo_inicial=20000 AND efectivo_esperado=20500 AND efectivo_contado=20400 AND diferencia=-100").fetchone()[0]
                 assert count == 5, f'Se esperaban cinco cierres persistidos; encontrados: {count}'
                 print('PostgreSQL: cinco arqueos y diferencias persistidos correctamente', flush=True)
+        if 'pos-sale-ui.cjs' in tests:
+            with psycopg.connect('postgresql://fase1_qa@127.0.0.1:55473/fase1_qa') as db:
+                sale=db.execute("SELECT count(*) FROM inpulso_core.pos_ventas WHERE total=620 AND estado='devuelta_parcial'").fetchone()[0]
+                assert sale == 1, f'Se esperaba una venta persistida; encontradas: {sale}'
+                refund=db.execute("SELECT count(*) FROM inpulso_core.pos_devoluciones WHERE total=110").fetchone()[0]
+                assert refund == 1, f'Se esperaba una devolución persistida; encontradas: {refund}'
+                cancelled=db.execute("SELECT count(*) FROM inpulso_core.pos_ventas WHERE total=400 AND estado='anulada'").fetchone()[0]
+                assert cancelled == 1, f'Se esperaba una anulación persistida; encontradas: {cancelled}'
+                print('PostgreSQL: venta, pagos y devolución persistidos correctamente', flush=True)
+        if 'pos-sale-retry-ui.cjs' in tests:
+            with psycopg.connect('postgresql://fase1_qa@127.0.0.1:55473/fase1_qa') as db:
+                count=db.execute("SELECT count(*) FROM inpulso_core.pos_ventas WHERE total=220 AND estado='confirmada'").fetchone()[0]
+                assert count==1, f'Se esperaba una venta recuperada sin duplicados; encontradas: {count}'
+                print('PostgreSQL: reintento de venta sin duplicados',flush=True)
+        if 'pos-cash-retry-ui.cjs' in tests:
+            with psycopg.connect('postgresql://fase1_qa@127.0.0.1:55473/fase1_qa') as db:
+                count=db.execute("SELECT count(*) FROM inpulso_core.pos_movimientos_caja WHERE motivo='QA IDP' AND monto=1000").fetchone()[0]
+                assert count==1, f'Se esperaba un movimiento recuperado sin duplicados; encontrados: {count}'
+                print('PostgreSQL: reintento de caja sin duplicados',flush=True)
     finally:
         if server:
             server.terminate()

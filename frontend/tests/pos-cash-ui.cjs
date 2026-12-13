@@ -42,6 +42,12 @@ async function main(){
       await button(page,'Revisar cierre de caja').click();
       await button(page,'Confirmar cierre').click();
       await page.getByText(/Turno cerrado. Diferencia/).waitFor();
+      await button(page,'Configurar Caja QA '+width).click();
+      await button(page,'Caja activa').click();await button(page,'Guardar caja').click();
+      await page.getByText('Caja actualizada').waitFor();await page.getByText(/Esta caja está inactiva/).waitFor();
+      await button(page,'Configurar Caja QA '+width).click();
+      await button(page,'Caja inactiva').click();await button(page,'Guardar caja').click();
+      await page.getByText('Caja actualizada').waitFor();
       await button(page,'Ver historial de turnos').click();
       await page.getByText('Historial de turnos').waitFor();
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false,`Desbordamiento ${width}`);

@@ -1,5 +1,5 @@
 """Pruebas esenciales de cajas POS contra identidad simulada y base aislada."""
-from uuid import UUID
+from uuid import UUID, uuid4
 import pytest
 from sqlalchemy.orm import Session
 from app.core.model_v1 import Membership
@@ -8,10 +8,14 @@ from test_core import core_client  # noqa: F401
 
 
 def test_pos_route_inventory():
-    expected = {('GET','/api/v1/pos/cajas'),('POST','/api/v1/pos/cajas'),
+    expected = {('GET','/api/v1/pos/cajas'),('POST','/api/v1/pos/cajas'),('PATCH','/api/v1/pos/cajas/{caja_id}'),
         ('POST','/api/v1/pos/turnos/abrir'),('GET','/api/v1/pos/turnos/actual'),('GET','/api/v1/pos/turnos'),
         ('POST','/api/v1/pos/turnos/{turno_id}/movimientos'),
-        ('GET','/api/v1/pos/turnos/{turno_id}/resumen'),('POST','/api/v1/pos/turnos/{turno_id}/cerrar')}
+        ('GET','/api/v1/pos/turnos/{turno_id}/resumen'),('POST','/api/v1/pos/turnos/{turno_id}/cerrar'),
+        ('POST','/api/v1/pos/carrito/calcular'),('POST','/api/v1/pos/ventas'),('GET','/api/v1/pos/ventas'),
+        ('GET','/api/v1/pos/ventas/{venta_id}'),('GET','/api/v1/pos/ventas/{venta_id}/comprobante'),
+        ('POST','/api/v1/pos/ventas/{venta_id}/devoluciones'),('POST','/api/v1/pos/ventas/{venta_id}/anular'),
+        ('GET','/api/v1/pos/promociones'),('POST','/api/v1/pos/promociones'),('PATCH','/api/v1/pos/promociones/{promotion_id}')}
     found = {(method.upper(), path) for path, methods in app.openapi()['paths'].items()
              if path.startswith('/api/v1/pos/') for method in methods}
     assert found == expected
@@ -36,10 +40,16 @@ def test_cash_open_close_and_isolation(core_client):
     shift = client.post('/api/v1/pos/turnos/abrir'+q,headers=b,json=opening)
     assert shift.status_code == 201
     shift_id = shift.json()['id']
+    assert client.patch('/api/v1/pos/cajas/'+cash+q,headers=a,json={'sucursal_id':branch,'nombre':'Caja',
+        'asignado_id':users['b'],'activa':False}).status_code==409
     assert client.post('/api/v1/pos/turnos/abrir'+q,headers=a,json=opening).status_code == 409
     move = '/api/v1/pos/turnos/'+shift_id+'/movimientos'+q
-    assert client.post(move,headers=b,json={'tipo':'retiro','monto':5000,'motivo':'Retiro'}).status_code == 403
-    assert client.post(move,headers=a,json={'tipo':'retiro','monto':5000,'motivo':'Retiro'}).status_code == 201
+    movement={'tipo':'retiro','monto':5000,'motivo':'Retiro','solicitud_id':str(uuid4())}
+    assert client.post(move,headers=b,json=movement).status_code == 403
+    first_move=client.post(move,headers=a,json=movement)
+    assert first_move.status_code == 201
+    assert client.post(move,headers=a,json=movement).json()==first_move.json()
+    assert client.post(move,headers=a,json={**movement,'monto':1}).status_code==409
     summary = client.get('/api/v1/pos/turnos/'+shift_id+'/resumen'+q,headers=b)
     assert summary.json()['efectivo_esperado'] == 15000
     close = '/api/v1/pos/turnos/'+shift_id+'/cerrar'+q
@@ -49,7 +59,12 @@ def test_cash_open_close_and_isolation(core_client):
     assert history.status_code == 200 and history.json()[0]['id'] == shift_id
     assert client.get('/api/v1/pos/turnos?empresa_id='+foreign+'&sucursal_id='+branch,headers=b).status_code == 404
     assert client.post(close,headers=b,json={'efectivo_contado':14900}).status_code == 409
-    assert client.post(move,headers=a,json={'tipo':'ingreso','monto':1,'motivo':'Tarde'}).status_code == 409
+    assert client.post(move,headers=a,json={'tipo':'ingreso','monto':1,'motivo':'Tarde','solicitud_id':str(uuid4())}).status_code == 409
+    assert client.patch('/api/v1/pos/cajas/'+cash+q,headers=a,json={'sucursal_id':branch,'nombre':'Caja',
+        'asignado_id':users['b'],'activa':False}).status_code==200
+    assert client.post('/api/v1/pos/turnos/abrir'+q,headers=b,json=opening).status_code == 409
+    assert client.patch('/api/v1/pos/cajas/'+cash+q,headers=a,json={'sucursal_id':branch,'nombre':'Caja',
+        'asignado_id':users['b'],'activa':True}).status_code==200
     assert client.post('/api/v1/pos/turnos/abrir'+q,headers=b,json=opening).status_code == 201
 
 
@@ -66,6 +81,8 @@ def test_pos_operating_permissions(core_client, role):
     with Session(engine) as db:
         db.add(Membership(usuario_id=UUID(users['b']),empresa_id=UUID(org),rol=role))
         db.commit()
+    assigned=client.post('/api/v1/pos/cajas'+q,headers=owner,json={'sucursal_id':branch,'nombre':'Asignada','asignado_id':users['b']})
+    assert assigned.status_code==(422 if role=='analista' else 201)
     assert client.post('/api/v1/pos/turnos/abrir'+q,headers=member,
         json={'caja_id':cash,'fondo_inicial':0}).status_code == 403
 
